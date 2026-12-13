@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Audio Codec IC မှ 47nF Capacitor ကို ဖြတ်၍ Analog Signal စီးဆင်းပုံ</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans Myanmar', sans-serif;
+      background-color: #f3f4f6;
+      color: #0f172a;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    .canvas-stage {
+      background-color: #ffffff;
+      border: 1px solid #e5e7eb;
+      box-shadow: 0 4px 20px -4px rgba(15, 23, 42, 0.06);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 5px;
+      border-radius: 999px;
+      background: #d1d5db;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      margin-top: -5px;
+      background-color: #2563eb;
+      height: 15px;
+      width: 15px;
+      border-radius: 50%;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+    }
+
+    input[type="range"]::-moz-range-track {
+      height: 5px;
+      border-radius: 999px;
+      background: #d1d5db;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      background-color: #2563eb;
+      height: 15px;
+      width: 15px;
+      border-radius: 50%;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-2.5 sm:p-5">
+
+  <div class="w-full max-w-4xl flex flex-col gap-2.5">
+
+    <!-- Top Compact Control Bar (#f3f4f6) -->
+    <div class="bg-[#f3f4f6] rounded-2xl border border-gray-200 px-3.5 py-2.5 flex flex-col gap-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-olive-700 bg-[#727a17] text-white font-bold text-xs flex items-center justify-center shadow-sm shrink-0">
+            47nF
+          </div>
+          <div>
+            <h1 class="text-sm sm:text-base font-bold text-slate-800 leading-tight">
+              Audio Codec မှ 47nF Capacitor ကို ဖြတ်၍ Analog Signal စီးဆင်းပုံ
+            </h1>
+            <p class="text-[11px] sm:text-xs text-slate-500">
+              DC Blocking &amp; AC Audio Coupling (LINE_OUT_P / LINE_OUT_N)
+            </p>
+          </div>
+        </div>
+
+        <!-- Play/Pause & Speed Slider -->
+        <div class="flex items-center gap-2.5">
+          <div class="flex items-center gap-1.5 bg-white border border-gray-200 rounded-xl px-2.5 py-1">
+            <label for="speed-slider" class="text-[11px] font-medium text-slate-600 whitespace-nowrap">
+              အမြန်နှုန်း:
+            </label>
+            <input id="speed-slider" type="range" min="0.4" max="2.0" step="0.2" value="1.0" class="w-16 sm:w-20" />
+          </div>
+
+          <button
+            id="btn-play-pause"
+            type="button"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-white hover:bg-slate-700 transition cursor-pointer flex items-center gap-1.5 shadow-sm"
+          >
+            <span id="play-icon">⏸</span>
+            <span id="play-text">Pause</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mode Selector Buttons -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5" role="group">
+        <button
+          id="btn-normal"
+          type="button"
+          class="px-3 py-2 rounded-xl text-xs font-semibold transition bg-emerald-600 text-white shadow-sm cursor-pointer text-left sm:text-center"
+        >
+          ပုံမှန်အလုပ်လုပ်ပုံ (Normal Operation)
+        </button>
+        <button
+          id="btn-open"
+          type="button"
+          class="px-3 py-2 rounded-xl text-xs font-semibold transition bg-white text-slate-700 border border-gray-200 hover:bg-gray-50 cursor-pointer text-left sm:text-center"
+        >
+          47nF ပြတ်တောက်ခြင်း (Cap Open Fault)
+        </button>
+        <button
+          id="btn-short"
+          type="button"
+          class="px-3 py-2 rounded-xl text-xs font-semibold transition bg-white text-slate-700 border border-gray-200 hover:bg-gray-50 cursor-pointer text-left sm:text-center"
+        >
+          47nF ရှော့ကျခြင်း (Cap Short Fault)
+        </button>
+      </div>
+    </div>
+
+    <!-- Clean White Canvas Area (#ffffff) -->
+    <div class="canvas-stage rounded-2xl overflow-hidden relative w-full">
+      <canvas id="audioCanvas" class="w-full block"></canvas>
+    </div>
+
+    <!-- Concise Burmese Explanation Banner -->
+    <div class="bg-white rounded-xl border border-gray-200 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+      <div class="flex items-start gap-2.5">
+        <span id="banner-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-500 mt-1 shrink-0"></span>
+        <div>
+          <p id="banner-title" class="font-bold text-slate-800">
+            ပုံမှန်အလုပ်လုပ်ပုံ- 47nF Coupling Capacitor မှ DC ဗို့အားကို ပိတ်ဆို့ပြီး Analog Audio Signal ကိုသာ ဖြတ်သန်းစေခြင်း
+          </p>
+          <p id="banner-desc" class="text-slate-600 mt-0.5 leading-relaxed">
+            PMU မှ VPH နှင့် 1.8V ပါဝါရရှိသော Audio CODE IC သည် အတွင်းပိုင်း DC Bias ဗို့အားပေါ်တွင် Analog အသံလှိုင်းထပ်တင်၍ LINE_OUT_P နှင့် LINE_OUT_N မှ ထုတ်ပေးပါသည်။ 47nF Capacitor များက DC ဗို့အားကို ပိတ်ဆို့ (DC Blocking) ထားပြီး 0V အခြေပြု သန့်စင်သော Analog Signal (AC Wave) ကိုသာ Audio PA ဆီသို့ ပို့ဆောင်ပေးပါသည်။
+          </p>
+        </div>
+      </div>
+
+      <!-- Compact Color Legend -->
+      <div class="flex sm:flex-col gap-2.5 sm:gap-1 shrink-0 text-[11px] text-slate-600 border-t sm:border-t-0 sm:border-l border-gray-100 pt-2 sm:pt-0 sm:pl-3">
+        <span class="inline-flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-red-600 inline-block"></span>
+          <span>DC Volt (VPH / 1.8V / Bias)</span>
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-600 inline-block"></span>
+          <span>Pure Analog Signal (AC)</span>
+        </span>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    /**
+     * Audio Codec IC -> 47nF Coupling Capacitors -> Audio PA Animation
+     * Matches the exact schematic diagram provided by the user with live physics & oscilloscope inset.
+     */
+    (function () {
+      const canvas = document.getElementById('audioCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const btnPlayPause = document.getElementById('btn-play-pause');
+      const playIcon = document.getElementById('play-icon');
+      const playText = document.getElementById('play-text');
+      const speedSlider = document.getElementById('speed-slider');
+
+      const btnNormal = document.getElementById('btn-normal');
+      const btnOpen = document.getElementById('btn-open');
+      const btnShort = document.getElementById('btn-short');
+
+      const bannerDot = document.getElementById('banner-dot');
+      const bannerTitle = document.getElementById('banner-title');
+      const bannerDesc = document.getElementById('banner-desc');
+
+      // Animation State
+      let isPlaying = true;
+      let simSpeed = 1.0;
+      let mode = 'normal'; // 'normal' | 'open' | 'short'
+      let simTime = 0;
+      let lastFrameTime = performance.now();
+
+      // Responsive Canvas Sizing for High-DPI Displays
+      function resizeCanvas() {
+        const container = canvas.parentElement;
+        const rect = container.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const targetHeight = rect.width < 580 ? 430 : 450;
+
+        canvas.width = Math.round(rect.width * dpr);
+        canvas.height = Math.round(targetHeight * dpr);
+        canvas.style.height = `${targetHeight}px`;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      // Play / Pause Toggle
+      btnPlayPause.addEventListener('click', () => {
+        isPlaying = !isPlaying;
+        playIcon.textContent = isPlaying ? '⏸' : '▶';
+        playText.textContent = isPlaying ? 'Pause' : 'Play';
+      });
+
+      // Speed Control
+      speedSlider.addEventListener('input', (e) => {
+        simSpeed = parseFloat(e.target.value);
+      });
+
+      // Mode Selection
+      function setMode(newMode) {
+        mode = newMode;
+
+        const activeNormal =
+          'px-3 py-2 rounded-xl text-xs font-semibold transition bg-emerald-600 text-white shadow-sm cursor-pointer text-left sm:text-center';
+        const activeFault =
+          'px-3 py-2 rounded-xl text-xs font-semibold transition bg-rose-600 text-white shadow-sm cursor-pointer text-left sm:text-center';
+        const inactive =
+          'px-3 py-2 rounded-xl text-xs font-semibold transition bg-white text-slate-700 border border-gray-200 hover:bg-gray-50 cursor-pointer text-left sm:text-center';
+
+        btnNormal.className = mode === 'normal' ? activeNormal : inactive;
+        btnOpen.className = mode === 'open' ? activeFault : inactive;
+        btnShort.className = mode === 'short' ? activeFault : inactive;
+
+        if (mode === 'normal') {
+          bannerDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 mt-1 shrink-0';
+          bannerTitle.textContent =
+            'ပုံမှန်အလုပ်လုပ်ပုံ- 47nF Coupling Capacitor မှ DC ဗို့အားကို ပိတ်ဆို့ပြီး Analog Audio Signal ကိုသာ ဖြတ်သန်းစေခြင်း';
+          bannerDesc.textContent =
+            'PMU မှ VPH နှင့် 1.8V ပါဝါရရှိသော Audio CODE IC သည် အတွင်းပိုင်း DC Bias ဗို့အားပေါ်တွင် Analog အသံလှိုင်းထပ်တင်၍ LINE_OUT_P နှင့် LINE_OUT_N မှ ထုတ်ပေးပါသည်။ 47nF Capacitor များက DC ဗို့အားကို ပိတ်ဆို့ (DC Blocking) ထားပြီး 0V အခြေပြု သန့်စင်သော Analog Signal (AC Wave) ကိုသာ Audio PA ဆီသို့ ပို့ဆောင်ပေးပါသည်။';
+        } else if (mode === 'open') {
+          bannerDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-600 mt-1 shrink-0';
+          bannerTitle.textContent =
+            'ပြစ်ချက် ၁- 47nF Coupling Capacitor ပြတ်တောက်ခြင်း (Cap Open Fault)';
+          bannerDesc.textContent =
+            'LINE_OUT_P / LINE_OUT_N လမ်းကြောင်းပေါ်ရှိ 47nF Capacitor ပြုတ်ထွက်ခြင်း သို့မဟုတ် အတွင်းပိုင်းပြတ်တောက်ခြင်း (Open) ဖြစ်ပါက Analog Audio Signal သည် Audio PA ဆီသို့ မဖြတ်သန်းနိုင်တော့ဘဲ စပီကာမှ အသံလုံးဝမထွက်ခြင်း (No Sound / No Audio) ဖြစ်ပေါ်ပါမည်။';
+        } else if (mode === 'short') {
+          bannerDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-600 mt-1 shrink-0';
+          bannerTitle.textContent =
+            'ပြစ်ချက် ၂- 47nF Coupling Capacitor ရှော့ကျခြင်း (Cap Short Fault)';
+          bannerDesc.textContent =
+            '47nF Capacitor အတွင်းပိုင်း ရှော့ကျ (Short) သွားပါက DC ကို မတားဆီးနိုင်တော့ဘဲ Audio CODE မှ DC Bias ဗို့အားများ Audio PA အတွင်းသို့ တိုက်ရိုက်စီးဝင်သွားသဖြင့် အသံအက်ခြင်း (Distortion) နှင့် Audio PA IC ပျက်စီးခြင်းတို့ ဖြစ်စေနိုင်ပါသည်။';
+        }
+      }
+
+      btnNormal.addEventListener('click', () => setMode('normal'));
+      btnOpen.addEventListener('click', () => setMode('open'));
+      btnShort.addEventListener('click', () => setMode('short'));
+
+      // ============================================================
+      // Drawing Utilities
+      // ============================================================
+      function drawRoundRect(x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      function drawArrowHead(x, y, angle, size, color, alpha = 1) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(size, 0);
+        ctx.lineTo(-size * 0.7, -size * 0.55);
+        ctx.lineTo(-size * 0.4, 0);
+        ctx.lineTo(-size * 0.7, size * 0.55);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      /**
+       * Draw a 47nF Coupling Capacitor symbol centered at (cx, cy)
+       */
+      function draw47nFCapacitor(cx, cy, labelPos, status) {
+        const plateGap = 10;
+        const plateH = 26;
+
+        ctx.save();
+        ctx.lineCap = 'round';
+
+        if (status === 'open') {
+          // Cracked / Open Capacitor Plates
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 3;
+          // Left plate
+          ctx.beginPath();
+          ctx.moveTo(cx - plateGap / 2, cy - plateH / 2);
+          ctx.lineTo(cx - plateGap / 2, cy + plateH / 2);
+          ctx.stroke();
+
+          // Right plate (broken in two halves)
+          ctx.beginPath();
+          ctx.moveTo(cx + plateGap / 2, cy - plateH / 2);
+          ctx.lineTo(cx + plateGap / 2, cy - 4);
+          ctx.moveTo(cx + plateGap / 2, cy + 4);
+          ctx.lineTo(cx + plateGap / 2, cy + plateH / 2);
+          ctx.stroke();
+
+          // Red X fault icon
+          ctx.strokeStyle = '#e11d48';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(cx - 7, cy - 7);
+          ctx.lineTo(cx + 7, cy + 7);
+          ctx.moveTo(cx + 7, cy - 7);
+          ctx.lineTo(cx - 7, cy + 7);
+          ctx.stroke();
+        } else {
+          // Normal or Shorted Capacitor Plates
+          ctx.strokeStyle = status === 'short' ? '#e11d48' : '#0f172a';
+          ctx.lineWidth = 3.2;
+
+          // Left plate
+          ctx.beginPath();
+          ctx.moveTo(cx - plateGap / 2, cy - plateH / 2);
+          ctx.lineTo(cx - plateGap / 2, cy + plateH / 2);
+          ctx.stroke();
+
+          // Right plate
+          ctx.beginPath();
+          ctx.moveTo(cx + plateGap / 2, cy - plateH / 2);
+          ctx.lineTo(cx + plateGap / 2, cy + plateH / 2);
+          ctx.stroke();
+
+          if (status === 'short') {
+            // Short circuit bridge across plates
+            ctx.strokeStyle = '#e11d48';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(cx - plateGap / 2, cy);
+            ctx.lineTo(cx + plateGap / 2, cy);
+            ctx.stroke();
+
+            ctx.fillStyle = 'rgba(244, 63, 94, 0.16)';
+            ctx.beginPath();
+            ctx.arc(cx, cy, 17, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            // Subtle dielectric charge glow
+            ctx.fillStyle = 'rgba(16, 185, 129, 0.10)';
+            ctx.fillRect(cx - plateGap / 2 + 1.5, cy - plateH / 2, plateGap - 3, plateH);
+          }
+        }
+
+        // "47nF" Label (above for LINE_OUT_P, below for LINE_OUT_N matching diagram)
+        ctx.fillStyle = status === 'normal' ? '#0f172a' : '#be123c';
+        ctx.font = '700 12.5px "Inter", sans-serif';
+        ctx.textAlign = 'center';
+        const textY = labelPos === 'top' ? cy - 20 : cy + 29;
+        ctx.fillText('47nF', cx, textY);
+
+        ctx.restore();
+      }
+
+      /**
+       * Draw Live Mini-Oscilloscope Inset at Top-Right of Canvas
+       */
+      function drawMiniOscilloscope(x, y, w, h, phase, currentMode) {
+        ctx.save();
+        drawRoundRect(x, y, w, h, 12);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fill();
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        // Title
+        ctx.fillStyle = '#334155';
+        ctx.font = '700 10.5px "Inter", "Noto Sans Myanmar", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('Signal Waveform (လှိုင်းပုံစံနှိုင်းယှဉ်ချက်)', x + 10, y + 16);
+
+        const halfW = (w - 28) / 2;
+        const boxY = y + 24;
+        const boxH = h - 34;
+
+        // Left Scope: Before 47nF (DC Offset + AC Audio Wave)
+        const leftX = x + 10;
+        drawRoundRect(leftX, boxY, halfW, boxH, 7);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // 0V Ground reference line (bottom area)
+        const gndLineLeft = boxY + boxH - 12;
+        ctx.strokeStyle = '#94a3b8';
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(leftX + 5, gndLineLeft);
+        ctx.lineTo(leftX + halfW - 5, gndLineLeft);
+        ctx.stroke();
+
+        // DC Bias Level line (elevated above 0V)
+        const dcLevelY = boxY + boxH * 0.44;
+        ctx.strokeStyle = '#fca5a5';
+        ctx.beginPath();
+        ctx.moveTo(leftX + 5, dcLevelY);
+        ctx.lineTo(leftX + halfW - 5, dcLevelY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Combined DC + Audio Wave riding on DC Bias
+        ctx.strokeStyle = '#dc2626';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        for (let px = 6; px <= halfW - 6; px += 2) {
+          const t = (px / halfW) * Math.PI * 3.5;
+          // Rich audio-like harmonic wave
+          const audioVal =
+            Math.sin(t - phase) * 0.72 + Math.sin(t * 2.1 - phase * 1.4) * 0.28;
+          const py = dcLevelY - audioVal * 12;
+          if (px === 6) ctx.moveTo(leftX + px, py);
+          else ctx.lineTo(leftX + px, py);
+        }
+        ctx.stroke();
+
+        ctx.fillStyle = '#b91c1c';
+        ctx.font = '600 9.5px "Inter", "Noto Sans Myanmar", sans-serif';
+        ctx.fillText('47nF မဖြတ်မီ (DC + Audio)', leftX + 6, boxY + 11);
+        ctx.fillStyle = '#64748b';
+        ctx.font = '500 8.5px "Inter", sans-serif';
+        ctx.fillText('0V', leftX + 6, gndLineLeft - 2);
+
+        // Right Scope: After 47nF (Pure AC Analog Wave centered at 0V)
+        const rightX = leftX + halfW + 8;
+        drawRoundRect(rightX, boxY, halfW, boxH, 7);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // 0V Center line
+        const centerLineRight =
+          currentMode === 'short' ? boxY + boxH * 0.44 : boxY + boxH * 0.56;
+        const gndLineRight = boxY + boxH * 0.56;
+
+        ctx.strokeStyle = '#94a3b8';
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(rightX + 5, gndLineRight);
+        ctx.lineTo(rightX + halfW - 5, gndLineRight);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        if (currentMode === 'open') {
+          // Flat 0V line (No Signal)
+          ctx.strokeStyle = '#e11d48';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(rightX + 6, gndLineRight);
+          ctx.lineTo(rightX + halfW - 6, gndLineRight);
+          ctx.stroke();
+
+          ctx.fillStyle = '#be123c';
+          ctx.font = '600 9.5px "Inter", "Noto Sans Myanmar", sans-serif';
+          ctx.fillText('47nF ပြတ် (No Signal)', rightX + 6, boxY + 11);
+        } else if (currentMode === 'short') {
+          // Leaked DC + Audio Wave
+          ctx.strokeStyle = '#e11d48';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          for (let px = 6; px <= halfW - 6; px += 2) {
+            const t = (px / halfW) * Math.PI * 3.5;
+            const audioVal =
+              Math.sin(t - phase) * 0.72 + Math.sin(t * 2.1 - phase * 1.4) * 0.28;
+            const py = centerLineRight - audioVal * 12;
+            if (px === 6) ctx.moveTo(rightX + px, py);
+            else ctx.lineTo(rightX + px, py);
+          }
+          ctx.stroke();
+
+          ctx.fillStyle = '#be123c';
+          ctx.font = '600 9.5px "Inter", "Noto Sans Myanmar", sans-serif';
+          ctx.fillText('47nF ရှော့ (DC ပါဝင်နေ!)', rightX + 6, boxY + 11);
+        } else {
+          // Pure 0V-centered AC Analog Audio Wave!
+          ctx.strokeStyle = '#059669';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          for (let px = 6; px <= halfW - 6; px += 2) {
+            const t = (px / halfW) * Math.PI * 3.5;
+            const audioVal =
+              Math.sin(t - phase) * 0.72 + Math.sin(t * 2.1 - phase * 1.4) * 0.28;
+            const py = gndLineRight - audioVal * 15;
+            if (px === 6) ctx.moveTo(rightX + px, py);
+            else ctx.lineTo(rightX + px, py);
+          }
+          ctx.stroke();
+
+          ctx.fillStyle = '#047857';
+          ctx.font = '600 9.5px "Inter", "Noto Sans Myanmar", sans-serif';
+          ctx.fillText('47nF ဖြတ်ပြီး (Pure AC)', rightX + 6, boxY + 11);
+          ctx.fillStyle = '#64748b';
+          ctx.font = '500 8.5px "Inter", sans-serif';
+          ctx.fillText('0V', rightX + 6, gndLineRight - 2);
+        }
+
+        ctx.restore();
+      }
+
+      // ============================================================
+      // Main Render Frame
+      // ============================================================
+      function render(now) {
+        const dt = Math.min((now - lastFrameTime) / 1000, 0.05);
+        lastFrameTime = now;
+
+        if (isPlaying) {
+          simTime += dt * simSpeed;
+        }
+
+        const width = canvas.clientWidth;
+        const height = canvas.clientHeight;
+        const isMobile = width < 580;
+
+        // 1. Pure White Canvas Background (#ffffff)
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, width, height);
+
+        // ============================================================
+        // Schematic Geometry (Faithful to uploaded Audio C.jpg)
+        // ============================================================
+        const leftColX = isMobile ? 64 : Math.max(105, width * 0.14);
+
+        // Top-Left Red Box: PMU
+        const pmuW = isMobile ? 104 : 138;
+        const pmuH = isMobile ? 84 : 106;
+        const pmuX = leftColX - pmuW / 2;
+        const pmuY = isMobile ? 16 : 22;
+
+        // Bottom-Left Olive-Green Box: Audio CODE
+        const codecW = isMobile ? 104 : 138;
+        const codecH = isMobile ? 76 : 92;
+        const codecX = leftColX - codecW / 2;
+        const codecY = height - codecH - (isMobile ? 28 : 36);
+
+        // Right Brown Box: Audio PA
+        const paW = isMobile ? 96 : 126;
+        const paH = isMobile ? 70 : 84;
+        const paX = width - paW - (isMobile ? 16 : Math.max(36, width * 0.06));
+        const paY = codecY + (codecH - paH) / 2;
+
+        // Two Differential Lines between Audio CODE and Audio PA
+        const lineStartX = codecX + codecW;
+        const lineEndX = paX;
+        const lineP_Y = paY + paH * 0.30; // LINE_OUT_P
+        const lineN_Y = paY + paH * 0.72; // LINE_OUT_N
+
+        // Position of the two 47nF Coupling Capacitors
+        const capX = lineStartX + (lineEndX - lineStartX) * 0.38;
+
+        // Live Mini-Oscilloscope Inset in Top-Right Empty Space
+        const scopeW = isMobile ? Math.min(240, width - (pmuX + pmuW + 18)) : 310;
+        const scopeH = isMobile ? 94 : 108;
+        const scopeX = width - scopeW - (isMobile ? 12 : 24);
+        const scopeY = isMobile ? 16 : 22;
+
+        const wavePhase = simTime * 7.5;
+
+        // ============================================================
+        // STAGE 1: PMU -> Audio CODE (VPH thick red & 1.8V thin red)
+        // ============================================================
+        const vphX = leftColX - (isMobile ? 18 : 24);
+        const v18X = leftColX + (isMobile ? 18 : 24);
+        const railStartY = pmuY + pmuH;
+        const railEndY = codecY;
+
+        // Thick Red VPH Line
+        ctx.save();
+        ctx.strokeStyle = '#ff0000';
+        ctx.lineWidth = 4.2;
+        ctx.beginPath();
+        ctx.moveTo(vphX, railStartY);
+        ctx.lineTo(vphX, railEndY - 5);
+        ctx.stroke();
+        drawArrowHead(vphX, railEndY - 4, Math.PI / 2, 7.5, '#ff0000');
+
+        // Thin Red 1.8V Line
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(v18X, railStartY);
+        ctx.lineTo(v18X, railEndY - 4);
+        ctx.stroke();
+        drawArrowHead(v18X, railEndY - 3, Math.PI / 2, 5.5, '#ff0000');
+
+        // Labels: VPH & 1.8V
+        ctx.fillStyle = '#0f172a';
+        ctx.font = isMobile ? '600 11px "Inter", sans-serif' : '600 13px "Inter", sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText('VPH', vphX - 8, (railStartY + railEndY) / 2 + 4);
+        ctx.textAlign = 'left';
+        ctx.fillText('1.8V', v18X + 8, (railStartY + railEndY) / 2 + 4);
+
+        // Animated glowing DC power pulses flowing down VPH & 1.8V into Audio CODE
+        const railSpan = railEndY - railStartY - 10;
+        const pulseSpacing = 28;
+        const pulseOffset = (simTime * 68) % pulseSpacing;
+        for (let py = railStartY + 8 + pulseOffset; py < railEndY - 8; py += pulseSpacing) {
+          // VPH pulse
+          ctx.fillStyle = '#fca5a5';
+          ctx.beginPath();
+          ctx.arc(vphX, py, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          // 1.8V pulse
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath();
+          ctx.arc(v18X, py, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // ============================================================
+        // STAGE 2, 3, 4: Horizontal Blue Wires + 47nF Capacitors
+        // ============================================================
+        ctx.save();
+        ctx.strokeStyle = '#3b6cb7'; // Matching reference blue wire color
+        ctx.lineWidth = 3.2;
+        ctx.lineCap = 'round';
+
+        // LINE_OUT_P wire segments (left and right of 47nF)
+        ctx.beginPath();
+        ctx.moveTo(lineStartX, lineP_Y);
+        ctx.lineTo(capX - 5, lineP_Y);
+        ctx.moveTo(capX + 5, lineP_Y);
+        ctx.lineTo(lineEndX, lineP_Y);
+        ctx.stroke();
+
+        // LINE_OUT_N wire segments (left and right of 47nF)
+        ctx.beginPath();
+        ctx.moveTo(lineStartX, lineN_Y);
+        ctx.lineTo(capX - 5, lineN_Y);
+        ctx.moveTo(capX + 5, lineN_Y);
+        ctx.lineTo(lineEndX, lineN_Y);
+        ctx.stroke();
+        ctx.restore();
+
+        // Labels: LINE_OUT_P (orange) and LINE_OUT_N (olive-green) matching diagram
+        ctx.save();
+        ctx.font = isMobile ? '600 10.5px "Inter", sans-serif' : '600 12.5px "Inter", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#d97706'; // Orange-amber
+        ctx.fillText('LINE_OUT_P', lineStartX + 8, lineP_Y - 9);
+
+        ctx.fillStyle = '#4d7c0f'; // Olive-green
+        ctx.fillText('LINE_OUT_N', lineStartX + 8, lineN_Y + 18);
+        ctx.restore();
+
+        // ============================================================
+        // BEFORE 47nF: Combined Signal (DC Bias Volt + Analog Wave)
+        // ============================================================
+        const preStartX = lineStartX + 6;
+        const preEndX = capX - 10;
+
+        // 1) Animated Combined Wave (Audio wave riding on DC offset) on both lines
+        ctx.save();
+        // LINE_OUT_P Combined Wave
+        ctx.strokeStyle = '#ea580c';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let x = preStartX; x <= preEndX; x += 2) {
+          const t = (x - preStartX) * 0.14;
+          const wave = Math.sin(t - wavePhase) * 5.2;
+          // Offset upward by -4px to depict positive DC Bias shift
+          const y = lineP_Y - 3.5 + wave;
+          if (x === preStartX) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        // LINE_OUT_N Combined Wave (opposite differential phase + DC Bias)
+        ctx.beginPath();
+        for (let x = preStartX; x <= preEndX; x += 2) {
+          const t = (x - preStartX) * 0.14;
+          const wave = -Math.sin(t - wavePhase) * 5.2;
+          const y = lineN_Y - 3.5 + wave;
+          if (x === preStartX) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        // 2) Red DC Bias Volt Particles moving right toward 47nF left plate
+        const dcSpacing = 32;
+        const dcStep = (simTime * 65) % dcSpacing;
+        for (let x = preStartX + 10 + dcStep; x < preEndX - 8; x += dcSpacing) {
+          // Upper line DC dot
+          ctx.fillStyle = '#dc2626';
+          ctx.beginPath();
+          ctx.arc(x, lineP_Y, 3.4, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Lower line DC dot
+          ctx.beginPath();
+          ctx.arc(x, lineN_Y, 3.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 3) Accumulated DC Bias Charge on Left Plate of 47nF (when Normal or Open)
+        if (mode !== 'short') {
+          ctx.save();
+          // Glowing red DC charge barrier on the left plate of both capacitors
+          const pulseScale = 1 + 0.12 * Math.sin(simTime * 8);
+          [lineP_Y, lineN_Y].forEach((ly) => {
+            ctx.fillStyle = 'rgba(220, 38, 38, 0.22)';
+            ctx.beginPath();
+            ctx.arc(capX - 9, ly, 7.5 * pulseScale, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#dc2626';
+            ctx.beginPath();
+            ctx.arc(capX - 9, ly - 5, 2.6, 0, Math.PI * 2);
+            ctx.arc(capX - 9, ly + 5, 2.6, 0, Math.PI * 2);
+            ctx.fill();
+          });
+
+          // Clear callout above upper capacitor showing DC Blocked
+          ctx.fillStyle = '#dc2626';
+          ctx.font = '700 10px "Inter", "Noto Sans Myanmar", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('DC Volt ပိတ်ဆို့ခံရ', capX, lineP_Y - 36);
+          ctx.restore();
+        }
+
+        // Label between P & N before 47nF: "DC Volt + Analog"
+        ctx.save();
+        ctx.fillStyle = '#b91c1c';
+        ctx.font = '600 10px "Inter", "Noto Sans Myanmar", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('DC Volt + Analog', (preStartX + preEndX) / 2, (lineP_Y + lineN_Y) / 2 + 3);
+        ctx.restore();
+
+        // Draw the two 47nF Capacitors
+        draw47nFCapacitor(capX, lineP_Y, 'top', mode);
+        draw47nFCapacitor(capX, lineN_Y, 'bottom', mode);
+
+        // ============================================================
+        // AFTER 47nF: Pure Analog Signal (Normal) vs Faults
+        // ============================================================
+        const postStartX = capX + 10;
+        const postEndX = lineEndX - 6;
+
+        if (mode === 'normal') {
+          // Pure 0V-centered Differential AC Analog Audio Waves in Vibrant Green!
+          ctx.save();
+          ctx.strokeStyle = '#16a34a';
+          ctx.lineWidth = 2.4;
+
+          // Upper Line: LINE_OUT_P Pure AC Wave
+          ctx.beginPath();
+          for (let x = postStartX; x <= postEndX; x += 2) {
+            const t = (x - postStartX) * 0.14;
+            const y = lineP_Y + Math.sin(t - wavePhase) * 6.5;
+            if (x === postStartX) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+
+          // Lower Line: LINE_OUT_N Pure AC Wave (180° inverted differential phase)
+          ctx.beginPath();
+          for (let x = postStartX; x <= postEndX; x += 2) {
+            const t = (x - postStartX) * 0.14;
+            const y = lineN_Y - Math.sin(t - wavePhase) * 6.5;
+            if (x === postStartX) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+
+          // Moving green signal crest dots & flow arrows toward Audio PA
+          const sigSpacing = 44;
+          const sigStep = (simTime * 75) % sigSpacing;
+          for (let x = postStartX + 12 + sigStep; x < postEndX - 10; x += sigSpacing) {
+            const t = (x - postStartX) * 0.14;
+            const yP = lineP_Y + Math.sin(t - wavePhase) * 6.5;
+            const yN = lineN_Y - Math.sin(t - wavePhase) * 6.5;
+
+            ctx.fillStyle = '#15803d';
+            ctx.beginPath();
+            ctx.arc(x, yP, 3.2, 0, Math.PI * 2);
+            ctx.arc(x, yN, 3.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Green "Analog Signal" label matching the user's diagram!
+          ctx.fillStyle = '#16a34a';
+          ctx.font = isMobile ? '700 11.5px "Inter", sans-serif' : '700 13.5px "Inter", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('Analog Signal', (postStartX + postEndX) / 2, (lineP_Y + lineN_Y) / 2 + 4);
+          ctx.restore();
+        } else if (mode === 'open') {
+          // Cap Open Fault: Signal stops at 47nF, nothing reaches Audio PA
+          ctx.save();
+          ctx.fillStyle = '#e11d48';
+          ctx.font = '700 11px "Inter", "Noto Sans Myanmar", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(
+            '✖ Signal ပြတ်တောက် (No Audio)',
+            (postStartX + postEndX) / 2,
+            (lineP_Y + lineN_Y) / 2 + 4
+          );
+          ctx.restore();
+        } else if (mode === 'short') {
+          // Cap Short Fault: Unwanted Red DC dots leak straight through into Audio PA!
+          ctx.save();
+          ctx.strokeStyle = '#e11d48';
+          ctx.lineWidth = 2.2;
+          [lineP_Y, lineN_Y].forEach((ly, idx) => {
+            const sign = idx === 0 ? 1 : -1;
+            ctx.beginPath();
+            for (let x = postStartX; x <= postEndX; x += 2) {
+              const t = (x - postStartX) * 0.14;
+              const y = ly - 3.5 + sign * Math.sin(t - wavePhase) * 5.2;
+              if (x === postStartX) ctx.moveTo(x, y);
+              else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+          });
+
+          // Red DC particles leaking past shorted 47nF into Audio PA
+          for (let x = postStartX + 8 + dcStep; x < postEndX - 6; x += dcSpacing) {
+            ctx.fillStyle = '#dc2626';
+            ctx.beginPath();
+            ctx.arc(x, lineP_Y, 3.6, 0, Math.PI * 2);
+            ctx.arc(x, lineN_Y, 3.6, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          ctx.fillStyle = '#be123c';
+          ctx.font = '700 10.5px "Inter", "Noto Sans Myanmar", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(
+            '⚡ DC Volt စီးဝင်နေ (Distortion / PA ပျက်စီး)',
+            (postStartX + postEndX) / 2,
+            (lineP_Y + lineN_Y) / 2 + 4
+          );
+          ctx.restore();
+        }
+
+        // ============================================================
+        // IC BLOCKS (Matching colors & shapes from Audio C.jpg)
+        // ============================================================
+        // 1. Top-Left Red Rounded Box: PMU
+        ctx.save();
+        drawRoundRect(pmuX, pmuY, pmuW, pmuH, 22);
+        ctx.fillStyle = '#ff0000';
+        ctx.fill();
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = isMobile ? '700 14px "Inter", sans-serif' : '700 16px "Inter", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('PMU', pmuX + pmuW / 2, pmuY + pmuH / 2);
+        ctx.restore();
+
+        // 2. Bottom-Left Olive-Green Rounded Box: Audio CODE
+        ctx.save();
+        drawRoundRect(codecX, codecY, codecW, codecH, 18);
+        ctx.fillStyle = '#727a17';
+        ctx.fill();
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = isMobile ? '600 12px "Inter", sans-serif' : '600 14px "Inter", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('Audio CODE', codecX + codecW / 2, codecY + codecH / 2);
+        ctx.restore();
+
+        // 3. Right Brown Rounded Box: Audio PA
+        ctx.save();
+        drawRoundRect(paX, paY, paW, paH, 16);
+        ctx.fillStyle = mode === 'short' ? '#991b1b' : '#783f04';
+        ctx.fill();
+        ctx.strokeStyle = mode === 'short' ? '#ef4444' : '#1e293b';
+        ctx.lineWidth = mode === 'short' ? 2 : 1.2;
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = isMobile ? '600 12.5px "Inter", sans-serif' : '600 14px "Inter", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('Audio', paX + paW / 2, paY + paH / 2 - 9);
+        ctx.fillText('PA', paX + paW / 2, paY + paH / 2 + 10);
+
+        // Subtle Sound Output Ripple Waves above/right of Audio PA when working normally
+        if (mode === 'normal') {
+          const waveExpand = (simTime * 18) % 14;
+          ctx.strokeStyle = `rgba(22, 163, 74, ${0.7 - waveExpand / 22})`;
+          ctx.lineWidth = 2;
+          for (let r = 0; r < 2; r++) {
+            const rad = 10 + waveExpand + r * 8;
+            ctx.beginPath();
+            ctx.arc(paX + paW / 2, paY - 6, rad, -Math.PI * 0.78, -Math.PI * 0.22);
+            ctx.stroke();
+          }
+          ctx.fillStyle = '#15803d';
+          ctx.font = '600 10px "Inter", "Noto Sans Myanmar", sans-serif';
+          ctx.fillText('🔊 အသံထွက်ကောင်းမွန်', paX + paW / 2, paY - 24);
+        } else if (mode === 'open') {
+          ctx.fillStyle = '#be123c';
+          ctx.font = '600 10px "Inter", "Noto Sans Myanmar", sans-serif';
+          ctx.fillText('🔇 အသံမထွက်ပါ', paX + paW / 2, paY - 12);
+        } else if (mode === 'short') {
+          ctx.fillStyle = '#be123c';
+          ctx.font = '700 10px "Inter", "Noto Sans Myanmar", sans-serif';
+          ctx.fillText('⚠ PA အပူလွန်/ပျက်စီး', paX + paW / 2, paY - 12);
+        }
+        ctx.restore();
+
+        // ============================================================
+        // Live Mini-Oscilloscope Comparison Inset (Top-Right)
+        // ============================================================
+        drawMiniOscilloscope(scopeX, scopeY, scopeW, scopeH, wavePhase, mode);
+
+        requestAnimationFrame(render);
+      }
+
+      // Start Animation on Window Load
+      window.onload = function () {
+        setMode('normal');
+        lastFrameTime = performance.now();
+        requestAnimationFrame(render);
+      };
+    })();
+  </script>
+</body>
+</html>
